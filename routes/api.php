@@ -22,6 +22,7 @@ Route::middleware('auth:api')->group(function () {
     Route::prefix('student')->middleware('student')->group(function () {
         Route::get('courses/recommandation', [CourseController::class, 'coursForStudent']);
         Route::get('courses/{course}', [CourseController::class, 'courDetailForStudent']);
+        Route::post('courses/{course}/quit', [CourseController::class, 'quitCourse']);
         
         // Wishlist Routes
         Route::get('wishlist', [WishlistController::class, 'index']);
@@ -33,6 +34,7 @@ Route::middleware('auth:api')->group(function () {
     Route::prefix('teacher')->middleware('teacher')->group(function () {
         Route::get('my-courses', [CourseController::class, 'coursForTeacher']);
         Route::get('courses/{course}', [CourseController::class, 'courDetailForTeacher']);
+        Route::get('courses/{course}/statistics', [CourseController::class, 'courseStatistics']);
 
         Route::post('courses', [CourseController::class, 'store']);
         Route::put('courses/{course}', [CourseController::class, 'update']);

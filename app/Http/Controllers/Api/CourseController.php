@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -74,7 +76,7 @@ class CourseController extends Controller
         if ($course->teacher_id !== Auth::id()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-        return response()->json($course->load(['interests', 'students']));
+        return response()->json($course->load(['interests', 'students', 'groups.users']));
     }
 
     /**
@@ -83,6 +85,57 @@ class CourseController extends Controller
     public function courDetailForStudent(Course $course)
     {
         return response()->json($course->load(['teacher', 'interests']));
+    }
+
+    /**
+     * Allow a student to quit a course.
+     */
+    public function quitCourse(Course $course)
+    {
+        $user = Auth::user();
+        
+        // Find enrollment
+        $enrollment = Enrollment::where('user_id', $user->id)
+            ->where('course_id', $course->id)
+            ->first();
+
+        if (!$enrollment) {
+            return response()->json(['message' => 'You are not enrolled in this course.'], 404);
+        }
+
+        // Delete enrollment
+        $enrollment->delete();
+
+        // Remove from associated group
+        $group = $user->groups()->where('course_id', $course->id)->first();
+        if ($group) {
+            $user->groups()->detach($group->id);
+        }
+
+        return response()->json(['message' => 'You have successfully quit the course and its group.']);
+    }
+
+    /**
+     * Display statistics for a teacher's course.
+     */
+    public function courseStatistics(Course $course)
+    {
+        if ($course->teacher_id !== Auth::id()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $totalStudents = $course->students()->count();
+        $totalGroups = $course->groups()->count();
+        $totalRevenue = Payment::where('course_id', $course->id)
+            ->where('status', 'completed')
+            ->sum('amount');
+
+        return response()->json([
+            'course_title' => $course->title,
+            'total_students' => $totalStudents,
+            'total_groups' => $totalGroups,
+            'total_revenue' => $totalRevenue,
+        ]);
     }
 
     /**
