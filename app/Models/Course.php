@@ -13,6 +13,8 @@ class Course extends Model
 {
     protected $fillable = ['title', 'description', 'price', 'teacher_id'];
 
+    protected $hidden = ['created_at', 'updated_at'];
+
     public function teacher()
     {
         return $this->belongsTo(User::class, 'teacher_id');

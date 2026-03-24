@@ -22,7 +22,7 @@ class User extends Authenticatable implements JWTSubject
 
     protected $fillable = ['name', 'email', 'password', 'role'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'created_at', 'updated_at'];
 
     /**
      * Get the attributes that should be cast.

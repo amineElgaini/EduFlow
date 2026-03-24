@@ -10,6 +10,8 @@ class Group extends Model
 {
     protected $fillable = ['course_id', 'name'];
 
+    protected $hidden = ['created_at', 'updated_at'];
+
     public function course()
     {
         return $this->belongsTo(Course::class);

@@ -23,8 +23,9 @@ Route::middleware('auth:api')->group(function () {
     // Teacher Routes
     Route::prefix('teacher')->middleware('teacher')->group(function () {
         Route::get('my-courses', [CourseController::class, 'coursForTeacher']);
-        Route::post('courses', [CourseController::class, 'store']);
         Route::get('courses/{course}', [CourseController::class, 'courDetailForTeacher']);
+
+        Route::post('courses', [CourseController::class, 'store']);
         Route::put('courses/{course}', [CourseController::class, 'update']);
         Route::delete('courses/{course}', [CourseController::class, 'destroy']);
     });
