@@ -10,6 +10,14 @@ use Illuminate\Support\Facades\Auth;
 class CourseController extends Controller
 {
     /**
+     * Display a listing of all courses.
+     */
+    public function index()
+    {
+        return response()->json(Course::with('teacher', 'interests')->get());
+    }
+
+    /**
      * Display a listing of courses for the authenticated teacher.
      */
     public function coursForTeacher()

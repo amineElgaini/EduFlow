@@ -14,10 +14,16 @@ Route::middleware('auth:api')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::post('refresh', [AuthController::class, 'refresh']);
 
+    Route::get('courses', [CourseController::class, 'index']);
     // Student Routes
     Route::prefix('student')->middleware('student')->group(function () {
-        Route::get('courses', [CourseController::class, 'coursForStudent']);
+        Route::get('courses/recommandation', [CourseController::class, 'coursForStudent']);
         Route::get('courses/{course}', [CourseController::class, 'courDetailForStudent']);
+        
+        // Wishlist Routes
+        Route::get('wishlist', [\App\Http\Controllers\Api\WishlistController::class, 'index']);
+        Route::post('wishlist', [\App\Http\Controllers\Api\WishlistController::class, 'store']);
+        Route::delete('wishlist/{course}', [\App\Http\Controllers\Api\WishlistController::class, 'destroy']);
     });
 
     // Teacher Routes
