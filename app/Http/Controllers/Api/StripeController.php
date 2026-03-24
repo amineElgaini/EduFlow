@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Group;
 use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -88,7 +89,23 @@ class StripeController extends Controller
                     'status' => 'completed',
                 ]);
 
-                Log::info("User $userId enrolled in course $courseId after successful payment.");
+                // Group Assignment Logic
+                $group = Group::where('course_id', $courseId)
+                    ->withCount('users')
+                    ->orderBy('id', 'desc')
+                    ->first();
+
+                if (!$group || $group->users_count >= 25) {
+                    $groupCount = Group::where('course_id', $courseId)->count() + 1;
+                    $group = Group::create([
+                        'course_id' => $courseId,
+                        'name' => 'Group ' . $groupCount,
+                    ]);
+                }
+
+                $group->users()->attach($userId);
+
+                Log::info("User $userId enrolled in course $courseId and assigned to group {$group->id} after successful payment.");
             }
         }
 
