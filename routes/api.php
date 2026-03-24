@@ -5,6 +5,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\Auth\ResetPasswordController;
 use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\StripeController;
+use App\Http\Controllers\Api\WishlistController;
+
 
 Route::post('register', [AuthController::class, 'register']);
 Route::post('login', [AuthController::class, 'login']);
@@ -21,9 +24,9 @@ Route::middleware('auth:api')->group(function () {
         Route::get('courses/{course}', [CourseController::class, 'courDetailForStudent']);
         
         // Wishlist Routes
-        Route::get('wishlist', [\App\Http\Controllers\Api\WishlistController::class, 'index']);
-        Route::post('wishlist', [\App\Http\Controllers\Api\WishlistController::class, 'store']);
-        Route::delete('wishlist/{course}', [\App\Http\Controllers\Api\WishlistController::class, 'destroy']);
+        Route::get('wishlist', [WishlistController::class, 'index']);
+        Route::post('wishlist', [WishlistController::class, 'store']);
+        Route::delete('wishlist/{course}', [WishlistController::class, 'destroy']);
     });
 
     // Teacher Routes
@@ -35,7 +38,9 @@ Route::middleware('auth:api')->group(function () {
         Route::put('courses/{course}', [CourseController::class, 'update']);
         Route::delete('courses/{course}', [CourseController::class, 'destroy']);
     });
+    Route::post('/payment-intent', [StripeController::class, 'createPaymentIntent']);
 });
 Route::post('/password/forgot', [ForgotPasswordController::class, 'sendResetLinkEmail']);
 Route::post('/password/reset', [ResetPasswordController::class, 'reset']);
 
+Route::post('/stripe/webhook', [StripeController::class, 'handleWebhook']);

@@ -10,7 +10,7 @@ class Enrollment extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'course_id'];
+    protected $fillable = ['user_id', 'course_id', 'enrolled_at'];
 
     public function user()
     {
