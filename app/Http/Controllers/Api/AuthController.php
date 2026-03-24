@@ -13,12 +13,25 @@ class AuthController extends Controller
 {
     public function register(Request $request)
     {
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8',
+            'role' => 'required|in:student,teacher',
+            'interests' => 'required_if:role,student|array',
+            'interests.*' => 'exists:interests,id',
         ]);
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role' => $data['role'],
+        ]);
+
+        if ($data['role'] === 'student' && isset($data['interests'])) {
+            $user->interests()->attach($data['interests']);
+        }
 
         $token = Auth::login($user);
 

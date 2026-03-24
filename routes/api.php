@@ -15,12 +15,17 @@ Route::middleware('auth:api')->group(function () {
 
     // Student Routes
     Route::middleware('student')->group(function () {
-        // Add student specific routes here
+        Route::get('courses', [\App\Http\Controllers\Api\CourseController::class, 'coursForStudent']);
+        Route::get('courses/{course}', [\App\Http\Controllers\Api\CourseController::class, 'courDetailForStudent']);
     });
 
     // Teacher Routes
     Route::middleware('teacher')->group(function () {
-        // Add teacher specific routes here
+        Route::get('my-courses', [\App\Http\Controllers\Api\CourseController::class, 'coursForTeacher']);
+        Route::post('courses', [\App\Http\Controllers\Api\CourseController::class, 'store']);
+        Route::get('courses/{course}', [\App\Http\Controllers\Api\CourseController::class, 'courDetailForTeacher']);
+        Route::put('courses/{course}', [\App\Http\Controllers\Api\CourseController::class, 'update']);
+        Route::delete('courses/{course}', [\App\Http\Controllers\Api\CourseController::class, 'destroy']);
     });
 });
 Route::post('/password/forgot', [ForgotPasswordController::class, 'sendResetLinkEmail']);
