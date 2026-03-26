@@ -4,15 +4,20 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
-use App\Models\Enrollment;
-use App\Models\Payment;
+use App\Services\CourseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-
 use OpenApi\Attributes as OA;
 
 class CourseController extends Controller
 {
+    protected $courseService;
+
+    public function __construct(CourseService $courseService)
+    {
+        $this->courseService = $courseService;
+    }
+
     #[OA\Get(
         path: "/api/courses",
         summary: "Get all courses",
@@ -24,7 +29,7 @@ class CourseController extends Controller
     )]
     public function index()
     {
-        return response()->json(Course::with('teacher', 'interests')->get());
+        return response()->json($this->courseService->getAllCourses());
     }
 
     #[OA\Get(
@@ -38,9 +43,7 @@ class CourseController extends Controller
     )]
     public function coursForTeacher()
     {
-        $user = Auth::user();
-        $courses = Course::where('teacher_id', $user->id)->with('interests')->get();
-        return response()->json($courses);
+        return response()->json($this->courseService->getTeacherCourses(Auth::id()));
     }
 
     #[OA\Get(
@@ -54,13 +57,7 @@ class CourseController extends Controller
     )]
     public function coursForStudent()
     {
-        $user = Auth::user();
-        $interestIds = $user->interests->pluck('id');
-        $courses = Course::whereHas('interests', function ($query) use ($interestIds) {
-            $query->whereIn('interests.id', $interestIds);
-        })->with('teacher')->get();
-
-        return response()->json($courses);
+        return response()->json($this->courseService->getRecommendedCourses(Auth::user()));
     }
 
     #[OA\Post(
@@ -94,16 +91,9 @@ class CourseController extends Controller
             'interests.*' => 'exists:interests,id',
         ]);
 
-        $course = Course::create([
-            'title' => $data['title'],
-            'description' => $data['description'],
-            'price' => $data['price'],
-            'teacher_id' => Auth::id(),
-        ]);
+        $course = $this->courseService->createCourse($data, Auth::id());
 
-        $course->interests()->attach($data['interests']);
-
-        return response()->json($course->load('interests'), 201);
+        return response()->json($course, 201);
     }
 
     #[OA\Get(
@@ -123,7 +113,7 @@ class CourseController extends Controller
         if ($course->teacher_id !== Auth::id()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-        return response()->json($course->load(['interests', 'students', 'groups.users']));
+        return response()->json($this->courseService->getCourseDetailsForTeacher($course));
     }
 
     #[OA\Get(
@@ -140,7 +130,7 @@ class CourseController extends Controller
     )]
     public function courDetailForStudent(Course $course)
     {
-        return response()->json($course->load(['teacher', 'interests']));
+        return response()->json($this->courseService->getCourseDetailsForStudent($course));
     }
 
     #[OA\Post(
@@ -157,24 +147,8 @@ class CourseController extends Controller
     )]
     public function quitCourse(Course $course)
     {
-        $user = Auth::user();
-        
-        // Find enrollment
-        $enrollment = Enrollment::where('user_id', $user->id)
-            ->where('course_id', $course->id)
-            ->first();
-
-        if (!$enrollment) {
+        if (!$this->courseService->quitCourse(Auth::user(), $course)) {
             return response()->json(['message' => 'You are not enrolled in this course.'], 404);
-        }
-
-        // Delete enrollment
-        $enrollment->delete();
-
-        // Remove from associated group
-        $group = $user->groups()->where('course_id', $course->id)->first();
-        if ($group) {
-            $user->groups()->detach($group->id);
         }
 
         return response()->json(['message' => 'You have successfully quit the course and its group.']);
@@ -198,18 +172,7 @@ class CourseController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        $totalStudents = $course->students()->count();
-        $totalGroups = $course->groups()->count();
-        $totalRevenue = Payment::where('course_id', $course->id)
-            ->where('status', 'completed')
-            ->sum('amount');
-
-        return response()->json([
-            'course_title' => $course->title,
-            'total_students' => $totalStudents,
-            'total_groups' => $totalGroups,
-            'total_revenue' => $totalRevenue,
-        ]);
+        return response()->json($this->courseService->getCourseStatistics($course));
     }
 
     #[OA\Put(
@@ -250,13 +213,9 @@ class CourseController extends Controller
             'interests.*' => 'exists:interests,id',
         ]);
 
-        $course->update($request->only(['title', 'description', 'price']));
+        $course = $this->courseService->updateCourse($course, $data);
 
-        if (isset($data['interests'])) {
-            $course->interests()->sync($data['interests']);
-        }
-
-        return response()->json($course->load('interests'));
+        return response()->json($course);
     }
 
     #[OA\Delete(
@@ -278,7 +237,7 @@ class CourseController extends Controller
             return response()->json(['message' => 'Unauthorized. You can only delete your own courses.'], 403);
         }
 
-        $course->delete();
+        $this->courseService->deleteCourse($course);
 
         return response()->json(['message' => 'Course deleted successfully']);
     }

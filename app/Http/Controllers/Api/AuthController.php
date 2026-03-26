@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-
+use App\Services\AuthService;
 use OpenApi\Attributes as OA;
 
 class AuthController extends Controller
 {
+    protected $authService;
+
+    public function __construct(AuthService $authService)
+    {
+        $this->authService = $authService;
+    }
+
     #[OA\Post(
         path: "/api/register",
         summary: "Register a new user",
@@ -46,20 +49,9 @@ class AuthController extends Controller
             'interests.*' => 'exists:interests,id',
         ]);
 
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-            'role' => $data['role'],
-        ]);
+        $result = $this->authService->register($data);
 
-        if ($data['role'] === 'student' && isset($data['interests'])) {
-            $user->interests()->attach($data['interests']);
-        }
-
-        $token = Auth::login($user);
-
-        return response()->json(compact('user', 'token'));
+        return response()->json($result, 201);
     }
 
     #[OA\Post(
@@ -83,11 +75,13 @@ class AuthController extends Controller
     )]
     public function login(Request $request)
     {
-        if (!$token = Auth::attempt($request->only('email', 'password'))) {
+        $credentials = $request->only('email', 'password');
+        
+        if (!$token = $this->authService->login($credentials)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        return $this->respondWithToken($token);
+        return response()->json($this->authService->respondWithToken($token));
     }
 
     #[OA\Get(
@@ -102,7 +96,7 @@ class AuthController extends Controller
     )]
     public function me()
     {
-        return response()->json(Auth::user());
+        return response()->json($this->authService->user());
     }
 
     #[OA\Post(
@@ -116,7 +110,7 @@ class AuthController extends Controller
     )]
     public function logout()
     {
-        Auth::logout();
+        $this->authService->logout();
         return response()->json(['message' => 'Logged out']);
     }
 
@@ -131,15 +125,7 @@ class AuthController extends Controller
     )]
     public function refresh()
     {
-        return $this->respondWithToken(Auth::refresh());
-    }
-
-    protected function respondWithToken($token)
-    {
-        return response()->json([
-            'access_token' => $token,
-            'token_type' => 'bearer',
-            'expires_in' => Auth::factory()->getTTL() * 60
-        ]);
+        $token = $this->authService->refresh();
+        return response()->json($this->authService->respondWithToken($token));
     }
 }
