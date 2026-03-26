@@ -14,8 +14,29 @@ use Stripe\PaymentIntent;
 use Stripe\Stripe;
 use Stripe\Webhook;
 
+use OpenApi\Attributes as OA;
+
 class StripeController extends Controller
 {
+    #[OA\Post(
+        path: "/api/payment-intent",
+        summary: "Create a Stripe Payment Intent",
+        tags: ["Payments"],
+        security: [["bearerAuth" => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["course_id"],
+                properties: [
+                    new OA\Property(property: "course_id", type: "integer", example: 1)
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Returns client_secret"),
+            new OA\Response(response: 422, description: "Validation error")
+        ]
+    )]
     public function createPaymentIntent(Request $request)
     {
         Stripe::setApiKey(config('services.stripe.secret'));

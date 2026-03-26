@@ -7,11 +7,19 @@ use App\Models\Course;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
+use OpenApi\Attributes as OA;
+
 class WishlistController extends Controller
 {
-    /**
-     * Display a listing of the student's wishlist.
-     */
+    #[OA\Get(
+        path: "/api/student/wishlist",
+        summary: "Get student's wishlist",
+        tags: ["Student"],
+        security: [["bearerAuth" => []]],
+        responses: [
+            new OA\Response(response: 200, description: "Student's wishlist")
+        ]
+    )]
     public function index()
     {
         $user = Auth::user();
@@ -20,9 +28,25 @@ class WishlistController extends Controller
         return response()->json($wishlist);
     }
 
-    /**
-     * Add a course to the student's wishlist.
-     */
+    #[OA\Post(
+        path: "/api/student/wishlist",
+        summary: "Add course to wishlist",
+        tags: ["Student"],
+        security: [["bearerAuth" => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["course_id"],
+                properties: [
+                    new OA\Property(property: "course_id", type: "integer", example: 1)
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Added to wishlist"),
+            new OA\Response(response: 422, description: "Validation error")
+        ]
+    )]
     public function store(Request $request)
     {
         $request->validate([
@@ -42,9 +66,19 @@ class WishlistController extends Controller
         return response()->json(['message' => 'Course added to wishlist successfully.']);
     }
 
-    /**
-     * Remove a course from the student's wishlist.
-     */
+    #[OA\Delete(
+        path: "/api/student/wishlist/{course}",
+        summary: "Remove course from wishlist",
+        tags: ["Student"],
+        security: [["bearerAuth" => []]],
+        parameters: [
+            new OA\Parameter(name: "course", in: "path", required: true, schema: new OA\Schema(type: "integer"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Removed from wishlist"),
+            new OA\Response(response: 404, description: "Not in wishlist")
+        ]
+    )]
     public function destroy(Course $course)
     {
         $user = Auth::user();
