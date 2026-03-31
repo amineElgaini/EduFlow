@@ -27,9 +27,9 @@ class CourseController extends Controller
             new OA\Response(response: 200, description: "List of courses")
         ]
     )]
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json($this->courseService->getAllCourses());
+        return response()->json($this->courseService->filterCourses($request->all()));
     }
 
     #[OA\Get(

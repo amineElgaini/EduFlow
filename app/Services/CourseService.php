@@ -38,6 +38,11 @@ class CourseService
         return $this->courseRepository->all();
     }
 
+    public function filterCourses(array $filters): Collection
+    {
+        return $this->courseRepository->filter($filters);
+    }
+
     /**
      * Get courses created by a specific teacher.
      *

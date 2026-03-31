@@ -13,6 +13,27 @@ class EloquentCourseRepository implements CourseRepositoryInterface
         return Course::with('teacher', 'interests')->get();
     }
 
+    public function filter(array $filters): Collection
+    {
+        $query = Course::with('teacher', 'interests');
+
+        if (!empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if (!empty($filters['interests'])) {
+            $query->whereHas('interests', function ($q) use ($filters) {
+                $q->whereIn('interests.id', (array) $filters['interests']);
+            });
+        }
+
+        return $query->get();
+    }
+
     public function find(int $id): ?Course
     {
         return Course::find($id);
