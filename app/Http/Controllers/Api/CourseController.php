@@ -60,6 +60,20 @@ class CourseController extends Controller
         return response()->json($this->courseService->getRecommendedCourses(Auth::user()));
     }
 
+    #[OA\Get(
+        path: "/api/student/my-courses",
+        summary: "Get courses the authenticated student is enrolled in",
+        tags: ["Student"],
+        security: [["bearerAuth" => []]],
+        responses: [
+            new OA\Response(response: 200, description: "List of enrolled courses")
+        ]
+    )]
+    public function myCourses()
+    {
+        return response()->json($this->courseService->getStudentEnrolledCourses(Auth::id()));
+    }
+
     #[OA\Post(
         path: "/api/teacher/courses",
         summary: "Create a new course",

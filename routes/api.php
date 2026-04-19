@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\WishlistController;
 
 
 Route::post('register', [AuthController::class , 'register']);
-Route::get('interests', function() {
+Route::get('interests', function () {
     return response()->json(App\Models\Interest::all());
 });
 Route::post('login', [AuthController::class , 'login']);
@@ -24,6 +24,8 @@ Route::middleware('auth:api')->group(function () {
     // Student Routes
     Route::prefix('student')->middleware('student')->group(function () {
             Route::get('courses/recommandation', [CourseController::class , 'coursForStudent']);
+            Route::get('my-courses', [CourseController::class , 'myCourses']);
+
             Route::get('courses/{course}', [CourseController::class , 'courDetailForStudent']);
             Route::post('courses/{course}/quit', [CourseController::class , 'quitCourse']);
 

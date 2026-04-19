@@ -66,6 +66,11 @@ class CourseService
         return $this->courseRepository->getRecommended($interestIds);
     }
 
+    public function getStudentEnrolledCourses(int $userId): Collection
+    {
+        return $this->courseRepository->findEnrolledByUser($userId);
+    }
+
     /**
      * Create a new course.
      *

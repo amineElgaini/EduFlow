@@ -51,6 +51,13 @@ class EloquentCourseRepository implements CourseRepositoryInterface
         })->with('teacher')->get();
     }
 
+    public function findEnrolledByUser(int $userId): Collection
+    {
+        return Course::whereHas('students', function ($query) use ($userId) {
+            $query->where('users.id', $userId);
+        })->with('teacher', 'interests')->get();
+    }
+
     public function create(array $data): Course
     {
         $course = Course::create([

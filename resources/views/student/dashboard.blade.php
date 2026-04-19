@@ -105,13 +105,12 @@ function studentDashboard() {
             }
             
             try {
-                // Fetch student recommendations (matches the route in api.php)
-                const recResponse = await axios.get('/api/student/courses/recommandation');
-                this.recommendations = recResponse.data;
-                
-                // In a real app, you'd fetch my courses too. 
-                // For now, let's assume 'recommandation' returns some courses.
-                this.myCourses = []; // This could be another API call
+                const [enrolledRes, recRes] = await Promise.all([
+                    axios.get('/api/student/my-courses'),
+                    axios.get('/api/student/courses/recommandation')
+                ]);
+                this.myCourses = enrolledRes.data;
+                this.recommendations = recRes.data;
             } catch (err) {
                 console.error('Failed to load dashboard data', err);
             } finally {
